@@ -4,6 +4,12 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Generador de votos - Organizaciones comunitarias</title>
+    <style id="estiloPaginaDinamico">
+        @page {
+            size: 11in 8.5in;
+            margin: 0.7cm;
+        }
+    </style>
     <style>
         /* --- ESTILOS DE LA INTERFAZ --- */
         body {
@@ -26,9 +32,10 @@
         }
         h2 { margin-top: 0; color: #2c3e50; text-align: center; }
         label { font-weight: bold; margin-top: 10px; display: block; }
-        input[type="text"] {
+        input[type="text"], select {
             width: 100%; padding: 10px; margin-top: 5px; margin-bottom: 15px;
             border: 1px solid #ccc; border-radius: 5px; box-sizing: border-box;
+            font-family: inherit; font-size: 14px; background-color: #fff;
         }
         button {
             width: 100%; padding: 10px; font-weight: bold; border: none;
@@ -55,7 +62,6 @@
             color: #555;
             min-width: 20px;
         }
-        /* Entrada de texto interna para editar */
         .input-editar {
             flex-grow: 1;
             border: 1px solid #ccc;
@@ -70,7 +76,6 @@
             outline: none;
             background-color: #fff;
         }
-        /* Botón eliminar */
         .btn-eliminar {
             background-color: #e74c3c;
             color: white;
@@ -80,53 +85,61 @@
             cursor: pointer;
             font-weight: bold;
             transition: 0.2s;
-            margin-bottom: 0; /* Anula margen de botones generales */
-            width: auto;      /* Anula ancho del 100% */
+            margin-bottom: 0;
+            width: auto;
         }
         .btn-eliminar:hover {
             background-color: #c0392b;
         }
 
-        /* --- CUADRÍCULA DE 4 VOTOS POR HOJA --- */
+        /* --- CUADRÍCULA DE 3 VOTOS EN FILA HORIZONTAL --- */
         .hoja-impresion {
             display: grid;
-            grid-template-columns: 1fr 1fr;
-            grid-template-rows: 1fr 1fr;
-            gap: 15px;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 12px;
             width: 100%;
-            max-width: 20cm;
+            max-width: 26.5cm;
             margin: 0 auto;
+            transition: max-width 0.2s ease;
+        }
+        .hoja-impresion.formato-85x13 {
+            max-width: 31.5cm;
         }
 
         .voto {
             background: white;
-            padding: 20px;
+            padding: 16px;
             border: 2px dashed #7f8c8d;
             box-sizing: border-box;
-            height: 12.5cm; 
-            overflow: hidden; 
+            min-height: 17cm;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
         }
 
         .voto-header {
             text-align: center;
             border-bottom: 2px solid #000;
-            padding-bottom: 10px;
-            margin-bottom: 15px;
+            padding-bottom: 8px;
+            margin-bottom: 14px;
         }
-        .voto-header h3 { margin: 0; font-size: 16px; text-transform: uppercase; }
-        .voto-header p { margin: 5px 0 0 0; font-size: 13px; color: #555; }
+        .voto-header h3 { margin: 0; font-size: 15px; text-transform: uppercase; }
+        .voto-header p { margin: 4px 0 0 0; font-size: 12px; color: #555; }
         
-        /* --- SISTEMA DINÁMICO DE COLUMNAS PARA CANDIDATOS --- */
+        /* --- SISTEMA DINÁMICO DE COLUMNAS Y MAYOR INTERLINEADO/LETRA --- */
         .listaCandidatos {
             width: 100%;
+            flex-grow: 1;
         }
         .opcion-candidato {
             display: flex;
             align-items: center;
             justify-content: space-between;
-            font-size: 15px;
+            gap: 8px;
+            font-size: 16px;
+            line-height: 1.45;
             font-weight: bold;
-            margin-bottom: 12px;
+            margin-bottom: 14px;
             break-inside: avoid;
             page-break-inside: avoid;
         }
@@ -137,52 +150,60 @@
             font-weight: normal;
         }
 
-        /* Diseño para 12 a 22 candidatos (2 columnas) */
+        /* Diseño para 10 a 20 candidatos (2 columnas dentro del voto) */
         .listaCandidatos.columnas-2 {
-            column-count: 2;
-            column-gap: 30px; 
+            column-count: 1;
+            column-gap: 18px; 
             column-rule: 1px solid #bdc3c7; 
         }
         .listaCandidatos.columnas-2 .opcion-candidato {
-            font-size: 13px;
-            margin-bottom: 10px;
+            font-size: 13.5px;
+            line-height: 1.35;
+            margin-bottom: 11px;
         }
 
-        /* Diseño para más de 22 candidatos (3 columnas) */
+        /* Diseño para más de 20 candidatos (3 columnas dentro del voto) */
         .listaCandidatos.columnas-3 {
             column-count: 3;
-            column-gap: 20px; 
+            column-gap: 14px; 
             column-rule: 1px solid #bdc3c7; 
         }
         .listaCandidatos.columnas-3 .opcion-candidato {
-            font-size: 11px; 
-            margin-bottom: 8px;
+            font-size: 12px;
+            line-height: 1.3;
+            margin-bottom: 9px;
         }
 
         /* --- INSTRUCCIÓN DE MARCA (FOOTER DEL VOTO) --- */
         .voto-footer {
-            padding-top: 20px;
-            margin-top: auto;
+            padding-top: 12px;
+            margin-top: 10px;
+            border-top: 1px solid #ddd;
             display: flex;
             align-items: center;
             justify-content: space-between;
-            font-size: 15px;
+            font-size: 13px;
             font-weight: bold;
             text-transform: uppercase;
             letter-spacing: 0.5px;
             background-color: white;
         }
 
-        /* --- REGLAS ESTRICTAS DE IMPRESIÓN --- */
+        /* --- REGLAS ESTRICTAS DE IMPRESIÓN HORIZONTAL --- */
         @media print {
-            @page {
-                size: letter;
-                margin: 1cm;
-            }
             body { background: white; margin: 0; padding: 0; }
             .controles { display: none; }
-            .hoja-impresion { max-width: none; gap: 5mm; }
-            .voto { border: 1px dashed #000; page-break-inside: avoid; }
+            .hoja-impresion,
+            .hoja-impresion.formato-85x13 {
+                max-width: none;
+                width: 100%;
+                gap: 6mm;
+            }
+            .voto {
+                border: 1px dashed #000;
+                min-height: 18.2cm;
+                page-break-inside: avoid;
+            }
         }
     </style>
 </head>
@@ -191,7 +212,7 @@
     <div class="controles">
         <h2>🗳️ Creador de votos</h2>
         <p style="text-align: right;"><a href="https://tomascristi.github.io/simulador-plazos-21146/">Simulador de plazos</a></p>
-        
+
         <label>Nombre de la organización:</label>
         <input type="text" id="nombreJunta" placeholder="Ej: Junta de Vecinos Villa Los Aromos" onkeyup="actualizarVista(false)">
         
@@ -207,7 +228,13 @@
         <label>Candidatos actuales (puedes editarlos aquí directamente):</label>
         <ul id="listaAdmin" class="lista-actual"></ul>
 
-        <button class="btn-imprimir" onclick="window.print()">🖨️ Imprimir 4 votos por hoja</button>
+        <label for="tamanoHoja">Tamaño de hoja (horizontal):</label>
+        <select id="tamanoHoja" onchange="actualizarFormatoHoja()">
+            <option value="8.5x11" >8.5" x 11" (Carta horizontal)</option>
+            <option value="8.5x13"selected>8.5" x 13" (Oficio horizontal)</option>
+        </select>
+
+        <button class="btn-imprimir" onclick="window.print()">🖨️ Imprimir 3 votos por hoja</button>
     </div>
 
     <div id="areaImpresion" class="hoja-impresion"></div>
@@ -215,23 +242,35 @@
     <script>
         let candidatos = [];
 
-        // SVG 1: Línea sin marcar para cada candidato
         const svgLíneaOpción = `
-            <svg width="40" height="15" viewBox="0 0 40 15" xmlns="http://www.w3.org/2000/svg" style="display: block;">
-                <!-- Línea horizontal base -->
+            <svg width="34" height="15" viewBox="0 0 40 15" xmlns="http://www.w3.org/2000/svg" style="display: block; flex-shrink: 0;">
                 <line x1="0" y1="10" x2="40" y2="10" stroke="black" stroke-width="2" />
             </svg>
         `;
 
-        // SVG 2: Línea marcada completa de ejemplo en el pie de página
-        const svgLíneaEjemplo = `
-            <svg width="40" height="30" viewBox="0 0 40 30" xmlns="http://www.w3.org/2000/svg" style="display: block;">
-                <!-- Línea horizontal base -->
-                <line x1="0" y1="15" x2="40" y2="15" stroke="black" stroke-width="2" />
-                <!-- Trazo de voto marcado (Cruz vertical completa) -->
-                <line x1="22" y1="0" x2="18" y2="30" stroke="black" stroke-width="2" />
-            </svg>
-        `;
+        function actualizarFormatoHoja() {
+            const formato = document.getElementById('tamanoHoja').value;
+            const hoja = document.getElementById('areaImpresion');
+            const estiloPagina = document.getElementById('estiloPaginaDinamico');
+
+            if (formato === "8.5x13") {
+                hoja.classList.add("formato-85x13");
+                estiloPagina.textContent = `
+                    @page {
+                        size: 13in 8.5in;
+                        margin: 0.7cm;
+                    }
+                `;
+            } else {
+                hoja.classList.remove("formato-85x13");
+                estiloPagina.textContent = `
+                    @page {
+                        size: 11in 8.5in;
+                        margin: 0.7cm;
+                    }
+                `;
+            }
+        }
 
         function agregarCandidato() {
             const inputCandidato = document.getElementById('nombreCandidato');
@@ -240,26 +279,23 @@
             if (nombre !== "") {
                 candidatos.push(nombre);
                 inputCandidato.value = ""; 
-                actualizarVista(true); // Reconstruye la lista de administración
+                actualizarVista(true);
             }
         }
 
         function editarCandidato(index, nuevoNombre) {
             candidatos[index] = nuevoNombre;
-            // Actualizamos la vista de los votos, pero NO reconstruimos el panel de control.
-            // Esto evita que el input pierda el cursor (foco) mientras el usuario escribe.
             actualizarVista(false); 
         }
 
         function eliminarCandidato(index) {
             candidatos.splice(index, 1);
-            actualizarVista(true); // Reconstruye todo ya que cambió el largo de la lista
+            actualizarVista(true);
         }
 
         function actualizarVista(reconstruirAdmin = true) {
             const listaAdmin = document.getElementById('listaAdmin');
             
-            // 1. Reconstruir el panel de control sólo si es necesario (al añadir o eliminar)
             if (reconstruirAdmin) {
                 listaAdmin.innerHTML = "";
                 candidatos.forEach((candidato, index) => {
@@ -274,7 +310,6 @@
                 });
             }
 
-            // 2. Generar el HTML de candidatos para los votos
             let htmlCandidatos = "";
             candidatos.forEach((candidato, index) => {
                 const numero = index + 1;
@@ -286,11 +321,9 @@
                 `;
             });
 
-            // 3. Obtener textos del encabezado
             const junta = document.getElementById('nombreJunta').value || "Nombre organización";
             const fecha = document.getElementById('fechaEleccion').value || "Fecha";
 
-            // 4. Determinar columnas del voto según cantidad de candidatos
             let claseColumnas = "";
             if (candidatos.length > 20) {
                 claseColumnas = "columnas-3";
@@ -298,13 +331,12 @@
                 claseColumnas = "columnas-2";
             }
 
-            // 5. Crear la plantilla final
             const plantillaUnVoto = `
                 <div class="voto">
                     <div class="voto-header">
                         <h3>Elección Directiva</h3>
                         <h3>${junta}</h3>
-                        <b><p style="font-size: 1rem;">${fecha}</p></b>
+                        <b><p style="font-size: 0.9rem;">${fecha}</p></b>
                     </div>
                     <div class="listaCandidatos ${claseColumnas}">
                         ${htmlCandidatos}
@@ -315,10 +347,9 @@
                 </div>
             `;
 
-            document.getElementById('areaImpresion').innerHTML = plantillaUnVoto.repeat(4);
+            document.getElementById('areaImpresion').innerHTML = plantillaUnVoto.repeat(3);
         }
 
-        // Detectar tecla ENTER para agregar candidato de manera fluida
         document.getElementById("nombreCandidato").addEventListener("keypress", function(event) {
             if (event.key === "Enter") {
                 event.preventDefault();
@@ -326,7 +357,7 @@
             }
         });
 
-        // Inicialización
+        actualizarFormatoHoja();
         actualizarVista(true);
     </script>
 
